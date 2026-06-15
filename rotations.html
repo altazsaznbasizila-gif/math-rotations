@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="bg">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Завъртане (ротация) на фигури</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0e1424;
+      --panel: #131b2e;
+      --panel2: #0f1626;
+      --grid: rgba(125, 145, 185, .10);
+      --grid2: rgba(125, 145, 185, .20);
+      --axis: rgba(186, 204, 234, .55);
+      --source: #4fd6e0;
+      /* оригинал */
+      --image: #ffb454;
+      /* образ */
+      --center: #b98af0;
+      /* център на завъртане */
+      --text: #e9eef7;
+      --muted: #93a0b8;
+      --line: rgba(255, 255, 255, .09);
+      --chip: #1b2740;
+      --chipline: rgba(255, 255, 255, .12);
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1200px 700px at 78% -8%, #16203a 0%, rgba(22, 32, 58, 0) 60%),
+        radial-gradient(900px 600px at -5% 110%, #15233f 0%, rgba(21, 35, 63, 0) 55%),
+        var(--ink);
+      color: var(--text);
+      font-family: "Space Grotesk", system-ui, sans-serif;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 18px 40px;
+    }
+
+    header.top {
+      margin-bottom: 16px
+    }
+
+    header.top h1 {
+      font-size: 23px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      letter-spacing: .2px
+    }
+
+    header.top p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 760px;
+      line-height: 1.5
+    }
+
+    .layout {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start
+    }
+
+    @media (max-width:920px) {
+      .layout {
+        flex-direction: column
+      }
+    }
+
+    /* canvas card */
+    .stage {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 24px 60px -30px rgba(0, 0, 0, .7)
+    }
+
+    .canvas-hold {
+      position: relative;
+      border-radius: 11px;
+      overflow: hidden;
+      background: var(--ink)
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      touch-action: none;
+      cursor: grab
+    }
+
+    canvas.grabbing {
+      cursor: grabbing
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 11px 6px 3px;
+      font-size: 12.5px;
+      color: var(--muted)
+    }
+
+    .legend .it {
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      flex: 0 0 auto
+    }
+
+    .hint {
+      padding: 2px 6px 0;
+      font-size: 12px;
+      color: var(--muted);
+      opacity: .85
+    }
+
+    .hint b {
+      color: #c3ccdd;
+      font-weight: 600
+    }
+
+    /* side panel */
+    .panel {
+      flex: 0 0 348px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px
+    }
+
+    @media (max-width:920px) {
+      .panel {
+        flex: 1 1 auto;
+        width: 100%
+      }
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 14px 15px
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--muted)
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    button.opt {
+      appearance: none;
+      border: 1px solid var(--chipline);
+      background: var(--chip);
+      color: var(--text);
+      font: 500 13.5px "Space Grotesk", sans-serif;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: .15s
+    }
+
+    button.opt:hover {
+      border-color: rgba(255, 255, 255, .28);
+      background: #21304d
+    }
+
+    button.opt.on {
+      background: linear-gradient(180deg, #2b3c5e, #223451);
+      border-color: var(--source);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(79, 214, 224, .35) inset
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px
+    }
+
+    button.chip {
+      appearance: none;
+      border: 1px solid var(--chipline);
+      background: transparent;
+      color: var(--muted);
+      font: 600 13px "JetBrains Mono", monospace;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: .15s
+    }
+
+    button.chip:hover {
+      color: #fff;
+      border-color: rgba(255, 255, 255, .3)
+    }
+
+    button.chip.on {
+      color: #0e1424;
+      background: var(--image);
+      border-color: var(--image)
+    }
+
+    .anglebar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0 2px
+    }
+
+    .anglebar .val {
+      font: 600 22px "JetBrains Mono", monospace;
+      color: var(--image);
+      min-width: 96px
+    }
+
+    .anglebar .val small {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 500
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #33415f, #54678c);
+      outline: none;
+      margin: 8px 0 2px
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--image);
+      cursor: pointer;
+      border: 3px solid #1c2740;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .5)
+    }
+
+    input[type=range]::-moz-range-thumb {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--image);
+      cursor: pointer;
+      border: 3px solid #1c2740
+    }
+
+    .dir {
+      display: flex;
+      gap: 8px;
+      margin-top: 11px
+    }
+
+    .dir button {
+      flex: 1
+    }
+
+    .act {
+      display: flex;
+      gap: 10px
+    }
+
+    .act button {
+      flex: 1;
+      font-weight: 600;
+      padding: 11px 10px;
+      font-size: 14px
+    }
+
+    .act .play {
+      background: linear-gradient(180deg, #274b3f, #1d3a31);
+      border-color: #3ddc97;
+      color: #cffced
+    }
+
+    .act .play:hover {
+      background: #235247
+    }
+
+    .act .play[disabled] {
+      opacity: .5;
+      cursor: not-allowed;
+      filter: grayscale(.4)
+    }
+
+    .act .reset {
+      background: #2a2030;
+      border-color: #b98af0;
+      color: #ecd9ff
+    }
+
+    .act .reset:hover {
+      background: #3a2b45
+    }
+
+    table.coords {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13.5px
+    }
+
+    table.coords th {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      text-align: left;
+      padding: 0 6px 7px
+    }
+
+    table.coords td {
+      padding: 5px 6px;
+      border-top: 1px solid var(--line)
+    }
+
+    table.coords .lbl {
+      font-weight: 600
+    }
+
+    table.coords .o {
+      color: var(--source)
+    }
+
+    table.coords .i {
+      color: var(--image)
+    }
+
+    .arrow-col {
+      color: var(--muted);
+      text-align: center;
+      width: 22px
+    }
+
+    .rule {
+      font-family: "JetBrains Mono", monospace;
+      background: #0c1322;
+      border: 1px dashed rgba(255, 180, 84, .4);
+      border-radius: 11px;
+      padding: 12px 13px;
+      color: #ffd9a8;
+      font-size: 15px;
+      line-height: 1.7;
+      text-align: center
+    }
+
+    .rule .small {
+      display: block;
+      font-family: "Space Grotesk", sans-serif;
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 6px
+    }
+
+    .rule b {
+      color: #fff
+    }
+
+    ul.props {
+      margin: 0;
+      padding-left: 18px;
+      color: #cdd6e6;
+      font-size: 13.3px;
+      line-height: 1.65
+    }
+
+    ul.props li {
+      margin: 5px 0
+    }
+
+    ul.props b {
+      color: #fff;
+      font-weight: 600
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 9px;
+      line-height: 1.5
+    }
+
+    .kbd {
+      font-family: "JetBrains Mono", monospace;
+      background: #0c1322;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: #c3ccdd;
+      font-size: 12px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1>Завъртане (ротация) на фигури</h1>
+      <p>Избери фигура, <b>точка (център)</b>, около която да се завърти, и <b>ъгъл в градуси</b>. Влачи фигурата и
+        центъра <b>C</b> с мишката/пръста. Синята фигура е оригиналът, оранжевата — завъртяният образ.</p>
+    </header>
+
+    <div class="layout">
+      <!-- CANVAS -->
+      <div class="stage">
+        <div class="canvas-hold">
+          <canvas id="cv"></canvas>
+        </div>
+        <div class="legend">
+          <div class="it"><span class="swatch" style="background:var(--source)"></span> оригинал (A, B, C…)</div>
+          <div class="it"><span class="swatch" style="background:var(--image)"></span> образ (A′, B′, C′…)</div>
+          <div class="it"><span class="swatch" style="background:var(--center)"></span> център на завъртане C</div>
+        </div>
+        <div class="hint">Влачи <b>връх</b>, за да промениш фигурата · влачи <b>вътре</b> в нея, за да я преместиш ·
+          влачи <b>C</b>, за да смениш центъра · колелцето мащабира.</div>
+      </div>
+
+      <!-- PANEL -->
+      <div class="panel">
+        <div class="card">
+          <h2>Фигура</h2>
+          <div class="btns" id="shapeBtns">
+            <button class="opt on" data-shape="triangle">Триъгълник</button>
+            <button class="opt" data-shape="square">Квадрат</button>
+            <button class="opt" data-shape="rect">Правоъгълник</button>
+            <button class="opt" data-shape="lshape">L-фигура</button>
+            <button class="opt" data-shape="arrow">Стрелка</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Център на завъртане</h2>
+          <div class="btns" id="centerBtns">
+            <button class="opt on" data-center="origin">Начало O(0, 0)</button>
+            <button class="opt" data-center="vertex">Връх A</button>
+            <button class="opt" data-center="centroid">Среда на фигурата</button>
+          </div>
+          <div class="note">Текущ център: <span class="kbd" id="centerRead">O(0; 0)</span> — или просто влачи точката <b
+              style="color:var(--center)">C</b> в чертежа.</div>
+        </div>
+
+        <div class="card">
+          <h2>Ъгъл на завъртане</h2>
+          <div class="anglebar">
+            <div class="val"><span id="angTxt">90</span>°<small id="dirGlyph"> ↺</small></div>
+          </div>
+          <input type="range" id="angRange" min="0" max="360" step="1" value="90">
+          <div class="chips" id="angChips">
+            <button class="chip on" data-a="90">90°</button>
+            <button class="chip" data-a="180">180°</button>
+            <button class="chip" data-a="270">270°</button>
+            <button class="chip" data-a="45">45°</button>
+            <button class="chip" data-a="360">360°</button>
+          </div>
+          <div class="dir" id="dirBtns">
+            <button class="opt on" data-dir="ccw">↺ Обратно на часовниковата</button>
+            <button class="opt" data-dir="cw">↻ По часовниковата</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Действия</h2>
+          <div class="act">
+            <button class="opt play" id="playBtn">▶ Завърти</button>
+            <button class="opt reset" id="resetBtn">⟲ Нулирай</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Координати на върховете</h2>
+          <table class="coords">
+            <thead>
+              <tr>
+                <th>Връх</th>
+                <th>преди</th>
+                <th class="arrow-col"></th>
+                <th>след</th>
+              </tr>
+            </thead>
+            <tbody id="coordBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card" id="ruleCard" style="display:none">
+          <h2>Правило (около началото)</h2>
+          <div class="rule" id="ruleBox"></div>
+        </div>
+
+        <div class="card">
+          <h2>Свойства на ротацията</h2>
+          <ul class="props">
+            <li>Разстоянието от центъра до всяка точка <b>не се променя</b>: |CA| = |CA′|.</li>
+            <li>Центърът <b>C остава на мястото си</b>.</li>
+            <li>Всяка точка се завърта на <b>един и същ ъгъл</b> около C.</li>
+            <li>Фигурата запазва <b>формата и размерите</b> си — само се завърта.</li>
+          </ul>
+          <div class="note">Положителен ъгъл <b style="color:var(--text)">↺</b> = обратно на часовниковата стрелка;
+            отрицателен <b style="color:var(--text)">↻</b> = по часовниковата.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const cv = document.getElementById('cv');
+      const ctx = cv.getContext('2d');
+      const D2R = Math.PI / 180;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // ---- figure presets (world coords, integer lattice) ----
+      const PRESETS = {
+        triangle: [[1, 1], [6, 1], [2, 4]],
+        square: [[1, 1], [5, 1], [5, 5], [1, 5]],
+        rect: [[1, 1], [7, 1], [7, 4], [1, 4]],
+        lshape: [[1, 1], [4, 1], [4, 3], [2, 3], [2, 6], [1, 6]],
+        arrow: [[1, 2], [4, 2], [4, 1], [6, 3], [4, 5], [4, 4], [1, 4]]
+      };
+
+      // ---- state ----
+      const S = {
+        shape: 'triangle',
+        verts: PRESETS.triangle.map(p => ({ x: p[0], y: p[1] })),
+        C: { x: 0, y: 0 },
+        mag: 90,            // angle magnitude in degrees
+        dir: 'ccw',         // 'ccw' (+) or 'cw' (-)
+        scale: 38,          // px per unit
+        animAngle: null     // override angle while animating
+      };
+
+      function signedAngle() { return S.dir === 'ccw' ? S.mag : -S.mag; }
+      function dispAngle() { return S.animAngle != null ? S.animAngle : signedAngle(); }
+
+      // ---- view transform ----
+      let W = 0, H = 0, cx = 0, cy = 0, dpr = 1;
+      function resize() {
+        const hold = cv.parentElement;
+        const cssW = hold.clientWidth;
+        const cssH = Math.max(360, Math.min(cssW, 600));
+        dpr = window.devicePixelRatio || 1;
+        cv.style.height = cssH + 'px';
+        cv.width = Math.round(cssW * dpr);
+        cv.height = Math.round(cssH * dpr);
+        W = cssW; H = cssH; cx = W / 2; cy = H / 2;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+      function w2s(x, y) { return [cx + x * S.scale, cy - y * S.scale]; }
+      function s2w(px, py) { return { x: (px - cx) / S.scale, y: (cy - py) / S.scale }; }
+      const snap = v => Math.round(v);
+
+      // ---- math (internal only; никаква тригонометрия не се показва) ----
+      function rot(p, deg, c) {
+        const a = deg * D2R, s = Math.sin(a), co = Math.cos(a);
+        const dx = p.x - c.x, dy = p.y - c.y;
+        return { x: c.x + dx * co - dy * s, y: c.y + dx * s + dy * co };
+      }
+      function fmt(v) {
+        if (Math.abs(v) < 0.05) v = 0;
+        const r = Math.round(v);
+        return Math.abs(v - r) < 0.05 ? String(r) : v.toFixed(1);
+      }
+      const letter = i => String.fromCharCode(65 + i);
+
+      // ---- drawing helpers ----
+      function arrowHead(x, y, ang, size, color) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size, -size * 0.5); ctx.lineTo(-size, size * 0.5);
+        ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
+      }
+      function drawGrid() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = getCss('--ink'); ctx.fillRect(0, 0, W, H);
+        const left = Math.ceil(-cx / S.scale), right = Math.floor((W - cx) / S.scale);
+        const bot = Math.ceil(-(H - cy) / S.scale), top = Math.floor(cy / S.scale);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = getCss('--grid');
+        for (let i = left; i <= right; i++) { const x = w2s(i, 0)[0]; line(x, 0, x, H); }
+        for (let j = bot; j <= top; j++) { const y = w2s(0, j)[1]; line(0, y, W, y); }
+        // axes
+        ctx.strokeStyle = getCss('--axis'); ctx.lineWidth = 1.4;
+        const ox = w2s(0, 0); line(0, ox[1], W, ox[1]); line(ox[0], 0, ox[0], H);
+        // axis arrows
+        arrowHead(W - 2, ox[1], 0, 7, getCss('--axis'));
+        arrowHead(ox[0], 2, -Math.PI / 2, 7, getCss('--axis'));
+        // ticks numbers
+        ctx.fillStyle = 'rgba(186,204,234,.62)';
+        ctx.font = '500 11px "JetBrains Mono",monospace';
+        const step = S.scale >= 30 ? 1 : 2;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        for (let i = left; i <= right; i++) { if (i === 0 || i % step) continue; const p = w2s(i, 0); ctx.fillText(i, p[0], ox[1] + 5); }
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        for (let j = bot; j <= top; j++) { if (j === 0 || j % step) continue; const p = w2s(0, j); ctx.fillText(j, ox[0] - 6, p[1]); }
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillStyle = 'rgba(186,204,234,.7)';
+        ctx.fillText('O', ox[0] + 5, ox[1] + 4);
+      }
+      function line(a, b, c, d) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+      function getCss(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function drawPolygon(verts, stroke, fillA, opts) {
+        opts = opts || {};
+        if (verts.length < 2) return;
+        ctx.beginPath();
+        verts.forEach((v, i) => { const p = w2s(v.x, v.y); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+        ctx.closePath();
+        if (fillA > 0) { ctx.fillStyle = hexA(stroke, fillA); ctx.fill(); }
+        ctx.lineWidth = opts.w || 2.4;
+        if (opts.dash) { ctx.setLineDash(opts.dash); } else ctx.setLineDash([]);
+        ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]);
+      }
+      function drawVertexLabels(verts, color, prime) {
+        ctx.font = '600 13px "JetBrains Mono",monospace';
+        verts.forEach((v, i) => {
+          const p = w2s(v.x, v.y);
+          ctx.beginPath(); ctx.arc(p[0], p[1], 3.6, 0, 7); ctx.fillStyle = color; ctx.fill();
+          const lab = letter(i) + (prime ? '′' : '');
+          ctx.save();
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(14,20,36,.92)';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.strokeText(lab, p[0] + 7, p[1] - 7);
+          ctx.fillStyle = color; ctx.fillText(lab, p[0] + 7, p[1] - 7);
+          ctx.restore();
+        });
+      }
+      function drawHandles(verts) {
+        verts.forEach(v => {
+          const p = w2s(v.x, v.y);
+          ctx.beginPath(); ctx.arc(p[0], p[1], 6.5, 0, 7);
+          ctx.fillStyle = 'rgba(233,238,247,.92)'; ctx.fill();
+          ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(14,20,36,.8)'; ctx.stroke();
+        });
+      }
+      function drawCenter() {
+        const p = w2s(S.C.x, S.C.y), col = getCss('--center');
+        ctx.save();
+        ctx.strokeStyle = hexA(col, .7); ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+        line(p[0] - 13, p[1], p[0] + 13, p[1]); line(p[0], p[1] - 13, p[0], p[1] + 13);
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7);
+        ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fill();
+        ctx.shadowBlur = 0; ctx.lineWidth = 2; ctx.strokeStyle = '#0e1424'; ctx.stroke();
+        ctx.font = '600 13px "JetBrains Mono",monospace'; ctx.fillStyle = col;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(14,20,36,.92)';
+        ctx.strokeText('C', p[0] + 11, p[1] + 11); ctx.fillText('C', p[0] + 11, p[1] + 11);
+        ctx.restore();
+      }
+      // dashed radii C->A and C->A' + angle arc, for the vertex farthest from C
+      function drawRadiiArc(verts, imgVerts, ang) {
+        // choose farthest vertex from C for a visible radius
+        let idx = 0, best = -1;
+        verts.forEach((v, i) => { const d = (v.x - S.C.x) ** 2 + (v.y - S.C.y) ** 2; if (d > best) { best = d; idx = i; } });
+        if (best < 0.04) return;
+        const A = verts[idx], Ai = imgVerts[idx];
+        const Cp = w2s(S.C.x, S.C.y);
+        const src = getCss('--source'), img = getCss('--image');
+        ctx.save();
+        ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+        ctx.strokeStyle = hexA(src, .85); const Ap = w2s(A.x, A.y); line(Cp[0], Cp[1], Ap[0], Ap[1]);
+        ctx.strokeStyle = hexA(img, .85); const Aip = w2s(Ai.x, Ai.y); line(Cp[0], Cp[1], Aip[0], Aip[1]);
+        ctx.setLineDash([]);
+        // arc
+        const rW = Math.hypot(A.x - S.C.x, A.y - S.C.y);
+        const a0 = Math.atan2(A.y - S.C.y, A.x - S.C.x) / D2R;
+        drawSweep(S.C, rW * 0.62, a0, ang, img, fmt(Math.round(ang)) + '°');
+        // radius label |CA|
+        const mx = (Cp[0] + Ap[0]) / 2, my = (Cp[1] + Ap[1]) / 2;
+        ctx.font = '600 12px "JetBrains Mono",monospace';
+        ctx.fillStyle = hexA(src, .95); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(14,20,36,.9)';
+        const rlab = 'r=' + fmt(rW);
+        ctx.strokeText(rlab, mx, my - 2); ctx.fillText(rlab, mx, my - 2);
+        ctx.restore();
+      }
+      function drawSweep(c, rW, a0, dd, color, label) {
+        if (Math.abs(dd) < 0.6) return;
+        const N = Math.max(6, Math.round(Math.abs(dd) / 2));
+        const Cc = w2s(c.x, c.y);
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(Cc[0], Cc[1]);
+        for (let i = 0; i <= N; i++) { const ad = (a0 + dd * i / N) * D2R; const P = w2s(c.x + rW * Math.cos(ad), c.y + rW * Math.sin(ad)); ctx.lineTo(P[0], P[1]); }
+        ctx.closePath(); ctx.fillStyle = hexA(color, .13); ctx.fill();
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const ad = (a0 + dd * i / N) * D2R; const P = w2s(c.x + rW * Math.cos(ad), c.y + rW * Math.sin(ad)); i ? ctx.lineTo(P[0], P[1]) : ctx.moveTo(P[0], P[1]); }
+        ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.stroke();
+        const ae = (a0 + dd) * D2R, ap = (a0 + dd * (N - 0.6) / N) * D2R;
+        const E = w2s(c.x + rW * Math.cos(ae), c.y + rW * Math.sin(ae));
+        const Pp = w2s(c.x + rW * Math.cos(ap), c.y + rW * Math.sin(ap));
+        arrowHead(E[0], E[1], Math.atan2(E[1] - Pp[1], E[0] - Pp[0]), 8, color);
+        if (label) {
+          const am = (a0 + dd / 2) * D2R, lr = rW + (26 / S.scale);
+          const Lp = w2s(c.x + lr * Math.cos(am), c.y + lr * Math.sin(am));
+          ctx.font = '600 13px "JetBrains Mono",monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(14,20,36,.92)';
+          ctx.strokeText(label, Lp[0], Lp[1]); ctx.fillStyle = color; ctx.fillText(label, Lp[0], Lp[1]);
+        }
+        ctx.restore();
+      }
+      function hexA(hex, a) {
+        hex = hex.replace('#', '');
+        if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+        const n = parseInt(hex, 16);
+        return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+      }
+
+      // ---- main draw ----
+      function draw() {
+        drawGrid();
+        const ang = dispAngle();
+        const img = S.verts.map(v => rot(v, ang, S.C));
+        // radii + arc (behind figures)
+        drawRadiiArc(S.verts, img, ang);
+        // original (faint)
+        drawPolygon(S.verts, getCss('--source'), .10, { w: 2.2 });
+        // image
+        drawPolygon(img, getCss('--image'), .16, { w: 2.6 });
+        drawVertexLabels(S.verts, getCss('--source'), false);
+        drawVertexLabels(img, getCss('--image'), true);
+        drawCenter();
+        if (!dragging) drawHandles(S.verts);
+      }
+
+      // ---- coordinates table + rule ----
+      function updatePanel() {
+        const ang = signedAngle();
+        const img = S.verts.map(v => rot(v, ang, S.C));
+        const tb = document.getElementById('coordBody');
+        let rows = '';
+        S.verts.forEach((v, i) => {
+          rows += '<tr><td class="lbl">' + letter(i) + '</td>' +
+            '<td class="o">(' + fmt(v.x) + '; ' + fmt(v.y) + ')</td>' +
+            '<td class="arrow-col">→</td>' +
+            '<td class="i">(' + fmt(img[i].x) + '; ' + fmt(img[i].y) + ')</td></tr>';
+        });
+        tb.innerHTML = rows;
+
+        // center readout
+        const cr = document.getElementById('centerRead');
+        cr.textContent = (Math.abs(S.C.x) < 0.01 && Math.abs(S.C.y) < 0.01) ? 'O(0; 0)' : 'C(' + fmt(S.C.x) + '; ' + fmt(S.C.y) + ')';
+
+        // rule box (only around origin, special angles)
+        const card = document.getElementById('ruleCard'), box = document.getElementById('ruleBox');
+        const atOrigin = Math.abs(S.C.x) < 0.01 && Math.abs(S.C.y) < 0.01;
+        let eff = ((S.dir === 'ccw' ? S.mag : -S.mag) % 360 + 360) % 360;
+        const rules = {
+          0: ['(x; y) → (x; y)', 'Фигурата съвпада със себе си.'],
+          360: ['(x; y) → (x; y)', 'Пълен оборот — образът съвпада с оригинала.'],
+          90: ['(x; y) → (−y; x)', 'Размяна на координатите и смяна на знак.'],
+          180: ['(x; y) → (−x; −y)', 'Само смяна на знаците (точкова симетрия спрямо O).'],
+          270: ['(x; y) → (y; −x)', 'Размяна на координатите и смяна на знак.']
+        };
+        if (atOrigin && rules[eff]) {
+          box.innerHTML = '<b>' + rules[eff][0] + '</b><span class="small">' + rules[eff][1] + '</span>';
+          card.style.display = '';
+        } else {
+          card.style.display = 'none';
+        }
+      }
+
+      // ---- interaction ----
+      let dragging = null; // {type:'vertex',i} | {type:'center'} | {type:'figure', start:[...], grab:{x,y}}
+      function pointerWorld(e) {
+        const r = cv.getBoundingClientRect();
+        return s2w(e.clientX - r.left, e.clientY - r.top);
+      }
+      function screenDistToVertex(e, v) {
+        const r = cv.getBoundingClientRect();
+        const p = w2s(v.x, v.y);
+        return Math.hypot((e.clientX - r.left) - p[0], (e.clientY - r.top) - p[1]);
+      }
+      function pointInPoly(pt, verts) {
+        let inside = false;
+        for (let i = 0, j = verts.length - 1; i < verts.length; j = i++) {
+          const xi = verts[i].x, yi = verts[i].y, xj = verts[j].x, yj = verts[j].y;
+          const hit = ((yi > pt.y) !== (yj > pt.y)) && (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi) + xi);
+          if (hit) inside = !inside;
+        }
+        return inside;
+      }
+      cv.addEventListener('pointerdown', e => {
+        if (S.animAngle != null) return;
+        cv.setPointerCapture(e.pointerId);
+        cv.classList.add('grabbing');
+        // priority: vertices, then center, then interior
+        let vi = -1, vbest = 14;
+        S.verts.forEach((v, i) => { const d = screenDistToVertex(e, v); if (d < vbest) { vbest = d; vi = i; } });
+        if (vi >= 0) { dragging = { type: 'vertex', i: vi }; return; }
+        if (screenDistToVertex(e, S.C) < 16) { dragging = { type: 'center' }; return; }
+        const w = pointerWorld(e);
+        if (pointInPoly(w, S.verts)) {
+          dragging = { type: 'figure', start: S.verts.map(v => ({ x: v.x, y: v.y })), grab: w };
+        }
+      });
+      cv.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const w = pointerWorld(e);
+        if (dragging.type === 'vertex') { S.verts[dragging.i] = { x: snap(w.x), y: snap(w.y) }; }
+        else if (dragging.type === 'center') { S.C = { x: snap(w.x), y: snap(w.y) }; setCenterActive(null); }
+        else if (dragging.type === 'figure') {
+          const dx = snap(w.x - dragging.grab.x), dy = snap(w.y - dragging.grab.y);
+          S.verts = dragging.start.map(v => ({ x: v.x + dx, y: v.y + dy }));
+        }
+        draw(); updatePanel();
+      });
+      function endDrag(e) { if (!dragging) return; dragging = null; cv.classList.remove('grabbing'); draw(); }
+      cv.addEventListener('pointerup', endDrag);
+      cv.addEventListener('pointercancel', endDrag);
+      cv.addEventListener('pointerleave', e => { /* keep capture-driven drag */ });
+
+      cv.addEventListener('wheel', e => {
+        e.preventDefault();
+        const f = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+        S.scale = Math.max(16, Math.min(90, S.scale * f));
+        draw();
+      }, { passive: false });
+
+      // ---- controls ----
+      function bindGroup(id, attr, fn) {
+        document.getElementById(id).addEventListener('click', e => {
+          const b = e.target.closest('button'); if (!b) return;
+          [...e.currentTarget.querySelectorAll('button')].forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+          fn(b.getAttribute(attr));
+        });
+      }
+      bindGroup('shapeBtns', 'data-shape', s => {
+        S.shape = s; S.verts = PRESETS[s].map(p => ({ x: p[0], y: p[1] }));
+        draw(); updatePanel();
+      });
+      const centerBtns = document.getElementById('centerBtns');
+      function setCenterActive(which) {
+        [...centerBtns.querySelectorAll('button')].forEach(x => x.classList.toggle('on', which && x.getAttribute('data-center') === which));
+      }
+      centerBtns.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const which = b.getAttribute('data-center');
+        if (which === 'origin') S.C = { x: 0, y: 0 };
+        else if (which === 'vertex') S.C = { x: S.verts[0].x, y: S.verts[0].y };
+        else if (which === 'centroid') {
+          let sx = 0, sy = 0; S.verts.forEach(v => { sx += v.x; sy += v.y; });
+          S.C = { x: snap(sx / S.verts.length), y: snap(sy / S.verts.length) };
+        }
+        setCenterActive(which);
+        draw(); updatePanel();
+      });
+
+      const angRange = document.getElementById('angRange');
+      const angTxt = document.getElementById('angTxt');
+      const angChips = document.getElementById('angChips');
+      function setAngle(v, fromChip) {
+        S.mag = v; angRange.value = v; angTxt.textContent = v;
+        [...angChips.querySelectorAll('button')].forEach(x => x.classList.toggle('on', +x.getAttribute('data-a') === v));
+        draw(); updatePanel();
+      }
+      angRange.addEventListener('input', () => setAngle(+angRange.value));
+      angChips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAngle(+b.getAttribute('data-a'), true); });
+
+      const dirGlyph = document.getElementById('dirGlyph');
+      bindGroup('dirBtns', 'data-dir', d => {
+        S.dir = d; dirGlyph.textContent = d === 'ccw' ? ' ↺' : ' ↻';
+        draw(); updatePanel();
+      });
+
+      // ---- animation ----
+      let animId = null;
+      const playBtn = document.getElementById('playBtn');
+      function startAnim() {
+        const target = signedAngle();
+        if (Math.abs(target) < 0.5) { return; }
+        const dur = Math.max(450, Math.abs(target) / 360 * 1600);
+        const t0 = performance.now();
+        playBtn.textContent = '■ Спри';
+        function step(now) {
+          const k = Math.min(1, (now - t0) / dur);
+          const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          S.animAngle = target * ease;
+          draw();
+          if (k < 1) { animId = requestAnimationFrame(step); }
+          else { S.animAngle = null; animId = null; playBtn.textContent = '▶ Завърти'; draw(); }
+        }
+        animId = requestAnimationFrame(step);
+      }
+      function stopAnim() { if (animId) { cancelAnimationFrame(animId); animId = null; } S.animAngle = null; playBtn.textContent = '▶ Завърти'; draw(); }
+      if (reduced) { playBtn.disabled = true; playBtn.textContent = '▶ (анимацията е изключена)'; }
+      else playBtn.addEventListener('click', () => { animId ? stopAnim() : startAnim(); });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        stopAnim();
+        S.shape = 'triangle'; S.verts = PRESETS.triangle.map(p => ({ x: p[0], y: p[1] }));
+        S.C = { x: 0, y: 0 }; S.mag = 90; S.dir = 'ccw'; S.scale = 38;
+        [...document.querySelectorAll('#shapeBtns button')].forEach(x => x.classList.toggle('on', x.getAttribute('data-shape') === 'triangle'));
+        setCenterActive('origin'); dirGlyph.textContent = ' ↺';
+        [...document.querySelectorAll('#dirBtns button')].forEach(x => x.classList.toggle('on', x.getAttribute('data-dir') === 'ccw'));
+        setAngle(90);
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      updatePanel();
+    })();
+  </script>
+</body>
+
+</html>
